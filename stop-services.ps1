@@ -3,7 +3,7 @@
 
 Write-Host "Stopping ADG-Bank Microservices..." -ForegroundColor Yellow
 
-$ports = @(8888, 8761, 8080, 8081, 8082, 8083, 8084, 8085)
+$ports = @(8888, 8761, 8080, 8081, 8082, 8083, 8084, 8085, 8086)
 
 foreach ($port in $ports) {
     $connections = Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue

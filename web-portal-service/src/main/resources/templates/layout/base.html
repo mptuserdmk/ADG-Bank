@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(pageTitle, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title th:text="|${pageTitle} · ADG Bank|">ADG Bank</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+    <link rel="stylesheet" th:href="@{/css/tokens.css}" href="/css/tokens.css">
+    <link rel="stylesheet" th:href="@{/css/main.css}" href="/css/main.css">
+    <script defer src="https://unpkg.com/htmx.org@1.9.12"></script>
+</head>
+<body>
+<a class="skip-link" href="#portal-content">К содержанию</a>
+<div class="portal">
+    <header class="topbar">
+        <div class="topbar-user">
+            <th:block th:if="${currentUser != null}"
+                      th:with="nameParts=${#strings.arraySplit(#strings.trim(currentUser.fullName ?: ''), ' ')}">
+                <span class="user-avatar" aria-hidden="true"
+                      th:text="${#arrays.isEmpty(nameParts) ? '?' : #strings.toUpperCase(#strings.substring(nameParts[0], 0, 1) + (nameParts.length > 1 ? #strings.substring(nameParts[nameParts.length - 1], 0, 1) : ''))}">АБ</span>
+                <span class="user-name" th:text="${currentUser.fullName}" th:title="${currentUser.fullName}"></span>
+            </th:block>
+        </div>
+        <form class="portal-search" role="search">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
+            </svg>
+            <input id="portal-search" type="search" list="portal-search-pages" autocomplete="off"
+                   placeholder="Поиск" aria-label="Поиск по счетам, операциям и разделам">
+            <datalist id="portal-search-pages"></datalist>
+        </form>
+        <div class="topbar-actions">
+            <a class="mobile-link" th:href="${mobileUrl}" href="/m/" aria-label="Мобильная версия" title="Мобильная версия">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17h2"/>
+                </svg>
+                <span class="topbar-action-label">Мобильная версия</span>
+            </a>
+            <form method="post" th:action="@{/logout}" action="/logout" th:if="${currentUser != null}">
+                <button class="button button-quiet" type="submit" aria-label="Выйти" title="Выйти">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M10 4H5v16h5m-1-8h11m-4-4 4 4-4 4"/>
+                    </svg>
+                    <span class="topbar-action-label">Выйти</span>
+                </button>
+            </form>
+        </div>
+    </header>
+    <aside class="sidebar">
+        <a class="brand" th:href="@{/dashboard}" href="/dashboard">
+            <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"
+                 aria-hidden="true">
+                <path d="M3 19 10.5 5h3L21 19h-4l-1.6-3H8.6L7 19H3Zm7.2-6h3.6L12 9.5 10.2 13Z"/>
+            </svg>
+            ADG Bank
+        </a>
+        <nav class="portal-nav" aria-label="Основная навигация">
+            <a th:href="@{/dashboard}" href="/dashboard"
+               th:attr="aria-current=${activePage == 'dashboard' ? 'page' : null}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/>
+                    <rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>
+                </svg>
+                <span>Обзор</span>
+            </a>
+            <a th:href="@{/transfers}" href="/transfers"
+               th:attr="aria-current=${activePage == 'transfers' ? 'page' : null}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3.5 12h16m-6-6 6 6-6 6"/>
+                </svg>
+                <span>Переводы</span>
+            </a>
+            <a th:href="@{/exchange}" href="/exchange"
+               th:attr="aria-current=${activePage == 'exchange' ? 'page' : null}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 8h15m-4-4 4 4-4 4m5 4H5m4-4-4 4 4 4"/>
+                </svg>
+                <span>Обмен</span>
+            </a>
+            <a th:href="@{/security}" href="/security"
+               th:attr="aria-current=${activePage == 'security' ? 'page' : null}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 21s7-3.1 7-9.2V6l-7-3-7 3v5.8C5 17.9 12 21 12 21Z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span>Защита</span>
+            </a>
+        </nav>
+    </aside>
+    <div class="portal-content" id="portal-content" tabindex="-1">
+        <div class="flash-stack" th:if="${successMessage != null or warningMessage != null or errorMessage != null}"
+             th:with="messages=${ {
+                'Account opened.': 'Счёт открыт.',
+                'Transfer completed.': 'Перевод выполнен.',
+                'Exchange completed.': 'Обмен выполнен.',
+                'Transfer is pending.': 'Перевод ожидает обработки.',
+                'Exchange is pending.': 'Обмен ожидает обработки.',
+                'The EUR total is partial because some exchange rates are unavailable.': 'Общий баланс в EUR рассчитан частично: некоторые курсы недоступны.',
+                'Some account keys are currently unavailable.': 'Часть ключей счетов сейчас недоступна.',
+                'Choose a supported currency and a non-negative initial deposit.': 'Выберите валюту и укажите начальный взнос от нуля.',
+                'The account could not be opened.': 'Не удалось открыть счёт.',
+                'Choose different accounts and enter a valid amount.': 'Выберите разные счета и укажите допустимую сумму.',
+                'Choose one of your accounts as the source.': 'Выберите один из своих счетов для списания.',
+                'Could not load your accounts.': 'Не удалось загрузить ваши счета.',
+                'Choose a supported currency and enter a valid amount.': 'Выберите валюту и укажите допустимую сумму.',
+                'Choose one of your accounts and a different currency.': 'Выберите свой счёт и другую валюту.',
+                'Could not prepare the target account.': 'Не удалось подготовить счёт зачисления.',
+                'Could not prepare the accounts for exchange.': 'Не удалось подготовить счета для обмена.',
+                'Transfer could not be confirmed.': 'Не удалось подтвердить перевод. Проверьте историю операций.',
+                'Exchange could not be confirmed.': 'Не удалось подтвердить обмен. Проверьте историю операций.'
+             } }">
+            <p class="alert alert-success" role="status" th:if="${successMessage != null}"
+               th:text="${messages.get(successMessage) ?: successMessage}"></p>
+            <p class="alert alert-warning" role="status" th:if="${warningMessage != null}"
+               th:text="${messages.get(warningMessage) ?: warningMessage}"></p>
+            <p class="alert alert-error" role="alert" th:if="${errorMessage != null}"
+               th:text="${messages.get(errorMessage) ?: errorMessage}"></p>
+        </div>
+        <th:block th:replace="${content}"></th:block>
+    </div>
+</div>
+<script>
+    (() => {
+        const search = document.getElementById('portal-search');
+        const pageOptions = document.getElementById('portal-search-pages');
+        const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru');
+        const links = Array.from(document.querySelectorAll('.portal-nav a'));
+        const sections = document.querySelectorAll('[data-portal-search-section]');
+
+        links.forEach((link) => {
+            pageOptions.append(new Option(link.textContent.trim()));
+        });
+
+        function filterItems() {
+            const query = normalize(search.value);
+
+            sections.forEach((section) => {
+                const items = Array.from(section.querySelectorAll('[data-portal-search-item]'));
+                items.forEach((item) => {
+                    item.classList.toggle('is-search-hidden', !normalize(item.textContent).includes(query));
+                });
+
+                const empty = section.querySelector('[data-portal-search-empty]');
+                if (empty) {
+                    empty.hidden = !query || items.some((item) => !item.hidden && !item.classList.contains('is-search-hidden'));
+                }
+            });
+        }
+
+        search.addEventListener('input', filterItems);
+        document.addEventListener('portal:account-filter', filterItems);
+        window.addEventListener('pageshow', filterItems);
+        search.form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const query = normalize(search.value);
+            const link = links.find((item) => normalize(item.textContent) === query);
+            if (link) {
+                window.location.assign(link.href);
+            }
+        });
+    })();
+</script>
+</body>
+</html>

@@ -100,7 +100,7 @@ public class AccountService {
 
     @Transactional
     public AccountDto updateBalance(Long id, UpdateBalanceRequest request) {
-        AccountEntity account = accountRepository.findById(id)
+        AccountEntity account = accountRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new AccountNotFoundException("Account not found with id: " + id));
 
         if (!"ACTIVE".equalsIgnoreCase(account.getStatus())) {
@@ -118,8 +118,11 @@ public class AccountService {
                 ));
             }
 
-            // Verify PQC signature if account is quantum-secured and signature is supplied
-            if (account.getPqcKeyId() != null && request.pqcSignature() != null && !request.pqcSignature().isBlank()) {
+            if (account.getPqcKeyId() != null) {
+                if (request.pqcSignature() == null || request.pqcSignature().isBlank()) {
+                    throw new InvalidQuantumSignatureException("PQC signature is required for debit");
+                }
+
                 String payloadToVerify = request.canonicalPayload() != null && !request.canonicalPayload().isBlank()
                         ? request.canonicalPayload()
                         : (request.referenceId() != null ? request.referenceId() : account.getAccountNumber() + ":" + amount);

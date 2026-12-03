@@ -16,7 +16,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/init-multi-db.sql:/docker-entrypoint-initdb.d/init-multi-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -95,7 +95,7 @@ services:
       SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-server:8761/eureka/"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/vault_db"
-      SPRING_DATASOURCE_DRIVER: "org.postgresql.Driver"
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: "org.postgresql.Driver"
       SPRING_DATASOURCE_USERNAME: "postgres"
       SPRING_DATASOURCE_PASSWORD: "postgres"
       SPRING_JPA_DATABASE_PLATFORM: "org.hibernate.dialect.PostgreSQLDialect"
@@ -160,7 +160,7 @@ services:
       SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-server:8761/eureka/"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/users_db"
-      SPRING_DATASOURCE_DRIVER: "org.postgresql.Driver"
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: "org.postgresql.Driver"
       SPRING_DATASOURCE_USERNAME: "postgres"
       SPRING_DATASOURCE_PASSWORD: "postgres"
       SPRING_JPA_DATABASE_PLATFORM: "org.hibernate.dialect.PostgreSQLDialect"
@@ -196,7 +196,7 @@ services:
       SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-server:8761/eureka/"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/wallets_db"
-      SPRING_DATASOURCE_DRIVER: "org.postgresql.Driver"
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: "org.postgresql.Driver"
       SPRING_DATASOURCE_USERNAME: "postgres"
       SPRING_DATASOURCE_PASSWORD: "postgres"
       SPRING_JPA_DATABASE_PLATFORM: "org.hibernate.dialect.PostgreSQLDialect"
@@ -234,7 +234,7 @@ services:
       SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-server:8761/eureka/"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/tx_db"
-      SPRING_DATASOURCE_DRIVER: "org.postgresql.Driver"
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: "org.postgresql.Driver"
       SPRING_DATASOURCE_USERNAME: "postgres"
       SPRING_DATASOURCE_PASSWORD: "postgres"
       SPRING_JPA_DATABASE_PLATFORM: "org.hibernate.dialect.PostgreSQLDialect"
@@ -282,6 +282,70 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+    networks:
+      - adg-network
+
+  # ============================================================================
+  # 10. Web Portal Service (Spring Boot + Thymeleaf Desktop Web)
+  # ============================================================================
+  web-portal-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: web-portal-service
+    image: adg-bank/web-portal-service:latest
+    container_name: adg-web-portal-service
+    restart: unless-stopped
+    environment:
+      SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-server:8761/eureka/"
+      THYMELEAF_CACHE: "true"
+      MOBILE_APP_URL: "/m/"
+    ports:
+      - "8086:8086"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8086/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - adg-network
+
+  # ============================================================================
+  # 11. Mobile Frontend (React + Vite SPA under /m/)
+  # ============================================================================
+  mobile-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: adg-bank/mobile-frontend:latest
+    container_name: adg-mobile-frontend
+    restart: unless-stopped
+    networks:
+      - adg-network
+
+  # ============================================================================
+  # 12. Nginx Edge Reverse Proxy (Unified Entry: Web /, Mobile /m/, API /api/)
+  # ============================================================================
+  nginx-proxy:
+    image: nginx:1.27-alpine
+    container_name: adg-nginx-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web-portal-service
+      - mobile-frontend
+      - api-gateway
     networks:
       - adg-network
 

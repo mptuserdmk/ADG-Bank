@@ -50,9 +50,14 @@ Start-Sleep -Seconds 10
 Write-Host "`n8. Starting API Gateway (Port 8080)..." -ForegroundColor Yellow
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root'; .\mvnw.cmd -pl api-gateway spring-boot:run"
 
+# 9. Web Portal Service (Spring Boot + Thymeleaf Desktop Web)
+Write-Host "`n9. Starting Web Portal Service (Port 8086)..." -ForegroundColor Yellow
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root'; .\mvnw.cmd -pl web-portal-service spring-boot:run"
+
 Write-Host "`n=================================================" -ForegroundColor Green
 Write-Host " All ADG-Bank microservices dispatched!" -ForegroundColor Green
 Write-Host "=================================================" -ForegroundColor Green
-Write-Host "Eureka Dashboard: http://localhost:8761" -ForegroundColor Cyan
-Write-Host "API Gateway:       http://localhost:8080" -ForegroundColor Cyan
-Write-Host "Swagger UI:        http://localhost:8080/swagger-ui.html" -ForegroundColor Cyan
+Write-Host "Web Portal (Spring): http://localhost:8086" -ForegroundColor Cyan
+Write-Host "Eureka Dashboard:    http://localhost:8761" -ForegroundColor Cyan
+Write-Host "API Gateway:         http://localhost:8080" -ForegroundColor Cyan
+Write-Host "Swagger UI:          http://localhost:8080/swagger-ui.html" -ForegroundColor Cyan

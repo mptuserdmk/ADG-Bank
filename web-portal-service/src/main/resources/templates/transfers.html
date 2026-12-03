@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Переводы', ~{::main})}">
+<body>
+<main class="page-content">
+    <header class="page-heading">
+        <h1>Переводы</h1>
+    </header>
+
+    <div class="split-layout bento-grid">
+        <section class="panel card-surface" aria-labelledby="transfer-title">
+            <header class="panel-header" style="justify-content: flex-start;">
+                <span class="transaction-icon tx-icon-badge" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M3.5 12h16m-6-6 6 6-6 6"/>
+                    </svg>
+                </span>
+                <h2 id="transfer-title">Новый перевод</h2>
+            </header>
+            <div class="empty-state" th:if="${#lists.isEmpty(accounts)}">
+                <p>Откройте счёт, чтобы отправить перевод.</p>
+                <a class="button btn btn-primary btn-dark" th:href="@{/dashboard}"
+                   style="background: var(--cta-dark); color: var(--bg-card); border-color: transparent; border-radius: var(--radius-pill);">Перейти к счетам</a>
+            </div>
+            <div class="empty-state" th:if="${!#lists.isEmpty(accounts) and #lists.isEmpty(allAccounts)}">
+                <p>Счета получателей пока недоступны.</p>
+            </div>
+            <form class="form-stack" action="/transfers" th:action="@{/transfers}" method="post"
+                  th:unless="${#lists.isEmpty(accounts) or #lists.isEmpty(allAccounts)}">
+                <div class="field">
+                    <label for="transfer-source">Счёт списания</label>
+                    <select id="transfer-source" class="pill-input tabular-nums" name="sourceAccountId" required
+                            style="background: var(--bg-subtle); --hairline-strong: transparent; font-variant-numeric: tabular-nums;">
+                        <option value="" selected disabled>Выберите счёт</option>
+                        <option th:each="account : ${accounts}" th:value="${account.id}"
+                                th:text="|${account.currency} · ${account.accountNumber}|"></option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="transfer-target">Счёт получателя</label>
+                    <select id="transfer-target" class="pill-input tabular-nums" name="targetAccountId" required
+                            style="background: var(--bg-subtle); --hairline-strong: transparent; font-variant-numeric: tabular-nums;">
+                        <option value="" selected disabled>Выберите счёт</option>
+                        <option th:each="account : ${allAccounts}" th:value="${account.id}"
+                                th:text="|${account.currency} · ${account.accountNumber}|"></option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="transfer-amount">Сумма в валюте списания</label>
+                    <input id="transfer-amount" class="pill-input tabular-nums" name="amount" type="number" inputmode="decimal"
+                           style="background: var(--bg-subtle); --hairline-strong: transparent; font-variant-numeric: tabular-nums;"
+                           min="0.00000001" step="0.00000001" required>
+                </div>
+                <div class="field">
+                    <label for="transfer-description">Назначение <span class="muted">(необязательно)</span></label>
+                    <input id="transfer-description" class="pill-input" name="description" type="text" maxlength="255"
+                           style="background: var(--bg-subtle); --hairline-strong: transparent;">
+                </div>
+                <button class="button btn btn-primary btn-dark" type="submit"
+                        style="background: var(--cta-dark); color: var(--bg-card); border-color: transparent; border-radius: var(--radius-pill);">
+                    Отправить перевод
+                </button>
+            </form>
+        </section>
+
+        <section class="panel card-surface" aria-labelledby="transfer-history-title">
+            <header class="panel-header" style="justify-content: flex-start;">
+                <span class="transaction-icon tx-icon-badge" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="8"/>
+                        <path d="M12 8v4l3 2"/>
+                    </svg>
+                </span>
+                <h2 id="transfer-history-title">История переводов</h2>
+            </header>
+            <p class="empty-state" th:if="${#lists.isEmpty(transactions)}">Переводов пока нет.</p>
+            <ul class="transaction-list tx-list" role="list" th:unless="${#lists.isEmpty(transactions)}">
+                <li th:each="transaction : ${transactions}">
+                    <div class="transaction-row tx-row" style="background: transparent; cursor: default; transform: none;">
+                        <span class="transaction-icon tx-icon-badge" aria-hidden="true">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M5 19 19 5M8 5h11v11"/>
+                            </svg>
+                        </span>
+                        <div class="transaction-copy">
+                            <span class="transaction-title"
+                                  th:text="${#strings.isEmpty(transaction.description) ? '—' : transaction.description}"></span>
+                            <span class="transaction-time">
+                                <time class="tabular-nums" th:datetime="${transaction.createdAt}"
+                                      th:text="${#temporals.format(transaction.createdAt, 'dd.MM.yyyy HH:mm', 'UTC')}"></time> UTC
+                            </span>
+                        </div>
+                        <div class="transaction-values">
+                            <span class="sr-only">Сумма списания</span>
+                            <span class="transaction-amount tabular-nums"
+                                  th:text="|${#strings.replace(transaction.amount.toPlainString(), '.', ',')} ${transaction.currency}|"></span>
+                            <div th:switch="${transaction.status}">
+                                <span class="badge badge-warn" th:case="'PENDING_FALLBACK'">Ожидает обработки</span>
+                                <span class="badge badge-good" th:case="'SUCCESS'">Выполнен</span>
+                                <span class="badge badge-bad" th:case="'FAILED'">Не выполнен</span>
+                                <span class="badge badge-muted" th:case="*" th:text="${transaction.status ?: 'Неизвестен'}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </section>
+    </div>
+</main>
+</body>
+</html>

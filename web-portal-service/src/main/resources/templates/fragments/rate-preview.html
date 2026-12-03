@@ -1,0 +1,19 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="preview">
+    <div th:if="${conversion != null}">
+        <p class="muted">К зачислению</p>
+        <p class="rate-amount tabular tabular-nums"
+           style="font-size: clamp(24px, 3vw, 32px); line-height: 1.2; letter-spacing: -0.025em;"
+           th:text="|${#strings.replace(conversion.convertedAmount.toPlainString(), '.', ',')} ${conversion.toCurrency}|"></p>
+        <p class="muted tabular tabular-nums" th:if="${conversion.rate != null}"
+           th:text="|1 ${conversion.fromCurrency} = ${#strings.replace(conversion.rate.stripTrailingZeros().toPlainString(), '.', ',')} ${conversion.toCurrency}|"></p>
+    </div>
+    <div th:if="${rateError != null}" th:switch="${rateError}">
+        <p class="muted" th:case="'Choose supported currencies.'">Выберите счёт и валюту зачисления.</p>
+        <p class="muted" th:case="'Enter a valid amount.'">Введите сумму обмена.</p>
+        <p class="alert alert-error" th:case="'Enter a non-negative amount.'">Введите положительную сумму.</p>
+        <p class="alert alert-error" th:case="*">Курс временно недоступен. Повторите расчёт позже.</p>
+    </div>
+    <p class="muted" th:if="${conversion == null and rateError == null}">
+        Выберите валюты и введите сумму, чтобы увидеть курс и сумму зачисления.
+    </p>
+</div>

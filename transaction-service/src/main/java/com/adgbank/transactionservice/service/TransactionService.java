@@ -14,9 +14,11 @@ import com.adgbank.transactionservice.entity.TransactionEntity;
 import com.adgbank.transactionservice.exception.TransactionNotFoundException;
 import com.adgbank.transactionservice.exception.TransferExecutionException;
 import com.adgbank.transactionservice.repository.TransactionRepository;
+import feign.FeignException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -113,7 +115,7 @@ public class TransactionService {
                         transferAmount, sourceAccount.currency(), targetAmount, targetAccount.currency(), exchangeRate);
             } catch (Exception ex) {
                 log.error("Failed to fetch exchange rate from market-rate-service: {}", ex.getMessage(), ex);
-                throw new TransferExecutionException("Currency conversion failed: " + ex.getMessage(), ex);
+                throw new TransferExecutionException("Currency conversion failed", ex);
             }
         }
 
@@ -171,7 +173,7 @@ public class TransactionService {
             } catch (Exception revEx) {
                 log.error("Critical: failed compensatory transaction for source account {}", request.sourceAccountId(), revEx);
             }
-            throw new TransferExecutionException("Transfer failed during credit step: " + ex.getMessage(), ex);
+            throw new TransferExecutionException("Transfer failed during credit step", ex);
         }
 
         // 6. Persist completed transaction audit trail
@@ -200,6 +202,19 @@ public class TransactionService {
      * Fallback method triggered by Resilience4j Circuit Breaker
      */
     public TransactionDto executeTransferFallback(CreateTransactionRequest request, String idempotencyKey, Throwable throwable) {
+        for (Throwable cause = throwable; cause != null; cause = cause.getCause()) {
+            if (cause instanceof DataIntegrityViolationException integrityException) {
+                throw integrityException;
+            }
+            if (cause instanceof IllegalArgumentException invalidArgument) {
+                throw invalidArgument;
+            }
+            if (cause instanceof FeignException feignException
+                    && feignException.status() >= 400 && feignException.status() < 500) {
+                throw feignException;
+            }
+        }
+
         log.warn("Circuit Breaker triggered for transfer (source: {}, target: {}). Reason: {}",
                 request.sourceAccountId(), request.targetAccountId(), throwable.getMessage());
 
@@ -212,13 +227,25 @@ public class TransactionService {
                 request.sourceAccountId(),
                 request.targetAccountId(),
                 request.amount(),
-                "RUB",
+                resolveFallbackCurrency(request.sourceAccountId()),
                 "PENDING_FALLBACK",
                 "Circuit Breaker active: downstream service is temporarily unavailable (" + throwable.getClass().getSimpleName() + "). Transfer deferred."
         );
 
         TransactionEntity saved = transactionRepository.save(fallbackEntity);
         return toDto(saved);
+    }
+
+    private String resolveFallbackCurrency(Long sourceAccountId) {
+        try {
+            AccountDto sourceAccount = accountClient.getAccountById(sourceAccountId);
+            if (sourceAccount != null && sourceAccount.currency() != null && !sourceAccount.currency().isBlank()) {
+                return sourceAccount.currency();
+            }
+        } catch (RuntimeException ex) {
+            log.debug("Could not look up currency for source account {}", sourceAccountId, ex);
+        }
+        return "EUR";
     }
 
     private TransactionDto toDto(TransactionEntity entity) {

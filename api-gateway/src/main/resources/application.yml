@@ -11,9 +11,7 @@ spring:
       globalcors:
         cors-configurations:
           '[/**]':
-            allowedOrigins:
-              - "http://localhost:5173"
-              - "http://127.0.0.1:5173"
+            allowedOriginPatterns: "${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}"
             allowedMethods:
               - GET
               - POST
@@ -29,6 +27,7 @@ spring:
           predicates:
             - Path=/api/users/**
           filters:
+            - AuthenticationFilter
             - name: CircuitBreaker
               args:
                 name: gatewayCircuitBreaker
@@ -39,6 +38,7 @@ spring:
           predicates:
             - Path=/api/accounts/**
           filters:
+            - AuthenticationFilter
             - name: CircuitBreaker
               args:
                 name: gatewayCircuitBreaker
@@ -49,6 +49,7 @@ spring:
           predicates:
             - Path=/api/transactions/**
           filters:
+            - AuthenticationFilter
             - name: CircuitBreaker
               args:
                 name: gatewayCircuitBreaker
@@ -60,6 +61,7 @@ spring:
           predicates:
             - Path=/api/v1/vault/**
           filters:
+            - AuthenticationFilter
             - name: CircuitBreaker
               args:
                 name: gatewayCircuitBreaker
@@ -114,7 +116,13 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
+
+resilience4j:
+  timelimiter:
+    instances:
+      gatewayCircuitBreaker:
+        timeoutDuration: 5s
 
 management:
   endpoints:

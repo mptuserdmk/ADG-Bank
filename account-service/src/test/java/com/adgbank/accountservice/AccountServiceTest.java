@@ -100,7 +100,7 @@ class AccountServiceTest {
     @Test
     @DisplayName("Should credit funds and increase balance correctly")
     void shouldCreditBalance() {
-        when(accountRepository.findById(10L)).thenReturn(Optional.of(sampleAccount));
+        when(accountRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(sampleAccount));
         when(accountRepository.save(any(AccountEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         UpdateBalanceRequest request = new UpdateBalanceRequest(new BigDecimal("250.00"), "CREDIT", "REF1");
@@ -112,7 +112,7 @@ class AccountServiceTest {
     @Test
     @DisplayName("Should debit funds when balance is sufficient and verify PQC signature")
     void shouldDebitBalanceSuccessfullyWithPqcSignature() {
-        when(accountRepository.findById(10L)).thenReturn(Optional.of(sampleAccount));
+        when(accountRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(sampleAccount));
         when(pqcVaultClient.verify(any(PqcVerifyRequest.class)))
                 .thenReturn(new PqcVerifyResponse(true, "Signature is valid", "CRYSTALS-Dilithium3"));
         when(accountRepository.save(any(AccountEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -133,7 +133,7 @@ class AccountServiceTest {
     @Test
     @DisplayName("Should throw InvalidQuantumSignatureException when PQC signature is rejected")
     void shouldRejectDebitWhenPqcSignatureFails() {
-        when(accountRepository.findById(10L)).thenReturn(Optional.of(sampleAccount));
+        when(accountRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(sampleAccount));
         when(pqcVaultClient.verify(any(PqcVerifyRequest.class)))
                 .thenReturn(new PqcVerifyResponse(false, "Invalid signature bytes", "CRYSTALS-Dilithium3"));
 
@@ -155,7 +155,7 @@ class AccountServiceTest {
     @Test
     @DisplayName("Should throw InsufficientFundsException when debit exceeds balance")
     void shouldThrowWhenInsufficientFunds() {
-        when(accountRepository.findById(10L)).thenReturn(Optional.of(sampleAccount));
+        when(accountRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(sampleAccount));
 
         UpdateBalanceRequest request = new UpdateBalanceRequest(new BigDecimal("5000.00"), "DEBIT", "REF3");
 
@@ -170,7 +170,7 @@ class AccountServiceTest {
     @DisplayName("Should throw IllegalStateException when account is FROZEN")
     void shouldThrowWhenAccountNotActive() {
         sampleAccount.setStatus("FROZEN");
-        when(accountRepository.findById(10L)).thenReturn(Optional.of(sampleAccount));
+        when(accountRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(sampleAccount));
 
         UpdateBalanceRequest request = new UpdateBalanceRequest(new BigDecimal("100.00"), "CREDIT", "REF_FROZEN");
 
@@ -184,7 +184,7 @@ class AccountServiceTest {
     @Test
     @DisplayName("Should throw IllegalArgumentException when operation type is unsupported")
     void shouldThrowWhenOperationTypeUnsupported() {
-        when(accountRepository.findById(10L)).thenReturn(Optional.of(sampleAccount));
+        when(accountRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(sampleAccount));
 
         UpdateBalanceRequest request = new UpdateBalanceRequest(new BigDecimal("100.00"), "UNKNOWN_OP", "REF_UNKNOWN");
 

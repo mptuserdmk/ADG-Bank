@@ -9,6 +9,9 @@ import java.time.Instant;
 @Table(name = "accounts")
 public class AccountEntity {
 
+    private static final int CRYPTO_SCALE = 8;
+    private static final int FIAT_SCALE = 2;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -51,7 +54,8 @@ public class AccountEntity {
     }
 
     public static BigDecimal scaleAmount(BigDecimal amount, String currency) {
-        int scale = "BTC".equalsIgnoreCase(currency) ? 8 : 2;
+        int scale = "BTC".equalsIgnoreCase(currency) || "USDT".equalsIgnoreCase(currency)
+                ? CRYPTO_SCALE : FIAT_SCALE;
         if (amount == null) {
             return BigDecimal.ZERO.setScale(scale, RoundingMode.HALF_EVEN);
         }
@@ -63,6 +67,11 @@ public class AccountEntity {
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
         }
+        normalizeBalance();
+    }
+
+    @PreUpdate
+    protected void normalizeBalance() {
         this.balance = scaleAmount(this.balance, this.currency);
     }
 
@@ -91,11 +100,11 @@ public class AccountEntity {
     }
 
     public BigDecimal getBalance() {
-        return balance;
+        return balance != null ? scaleAmount(balance, currency) : null;
     }
 
     public void setBalance(BigDecimal balance) {
-        this.balance = scaleAmount(balance, this.currency);
+        this.balance = balance != null ? balance : BigDecimal.ZERO;
     }
 
     public String getCurrency() {

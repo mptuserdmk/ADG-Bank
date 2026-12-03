@@ -61,7 +61,7 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.SERVICE_UNAVAILABLE.value(),
                 "SERVICE_COMMUNICATION_ERROR",
-                "Downstream service returned error: " + ex.getMessage(),
+                "A downstream service could not process the request",
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(error);

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Обмен валют', ~{::main})}">
+<body>
+<main class="page-content">
+    <header class="page-heading">
+        <h1>Обмен валют</h1>
+    </header>
+
+    <div class="split-layout bento-grid">
+        <section class="panel card-surface" aria-labelledby="exchange-title">
+            <header class="panel-header" style="justify-content: flex-start;">
+                <span class="transaction-icon tx-icon-badge" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M4 8h15m-4-4 4 4-4 4m5 4H5m4-4-4 4 4 4"/>
+                    </svg>
+                </span>
+                <h2 id="exchange-title">Новый обмен</h2>
+            </header>
+            <div class="empty-state" th:if="${#lists.isEmpty(accounts)}">
+                <p>Откройте счёт, чтобы обменять валюту.</p>
+                <a class="button btn btn-primary btn-dark" th:href="@{/dashboard}"
+                   style="background: var(--cta-dark); color: var(--bg-card); border-color: transparent; border-radius: var(--radius-pill);">Перейти к счетам</a>
+            </div>
+            <form id="exchange-form" class="form-stack" action="/exchange" th:action="@{/exchange}" method="post"
+                  th:unless="${#lists.isEmpty(accounts)}"
+                  hx-get="/exchange/rate-preview" th:attr="hx-get=@{/exchange/rate-preview},data-login-url=@{/login}"
+                  hx-trigger="change, keyup delay:300ms" hx-target="#rate-preview-box"
+                  hx-params="amount" hx-sync="this:replace" hx-indicator="#rate-preview-box">
+                <div class="field">
+                    <label for="exchange-source">Счёт списания</label>
+                    <select id="exchange-source" class="pill-input tabular tabular-nums" name="sourceAccountId" required
+                            style="background: var(--bg-subtle); --hairline-strong: transparent; font-variant-numeric: tabular-nums;">
+                        <option value="" selected disabled>Выберите счёт</option>
+                        <option th:each="account : ${accounts}" th:value="${account.id}"
+                                th:attr="data-currency=${account.currency}"
+                                th:text="|${account.currency} · ${account.accountNumber}|"></option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="exchange-target">Валюта зачисления</label>
+                    <select id="exchange-target" class="pill-input tabular tabular-nums" name="targetCurrency" required
+                            style="background: var(--bg-subtle); --hairline-strong: transparent; font-variant-numeric: tabular-nums;">
+                        <option value="" selected disabled>Выберите валюту</option>
+                        <option th:each="currency : ${currencies}" th:value="${currency}" th:text="${currency}"></option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="exchange-amount">Сумма в валюте списания</label>
+                    <input id="exchange-amount" class="pill-input tabular tabular-nums" name="amount"
+                           style="background: var(--bg-subtle); --hairline-strong: transparent; font-variant-numeric: tabular-nums;" type="number" inputmode="decimal"
+                           min="0.00000001" step="0.00000001" required>
+                </div>
+                <button class="button btn btn-primary btn-dark" type="submit"
+                        style="background: var(--cta-dark); color: var(--bg-card); border-color: transparent; border-radius: var(--radius-pill);">Обменять валюту</button>
+            </form>
+        </section>
+
+        <section class="panel card-surface" aria-labelledby="rate-preview-title" th:unless="${#lists.isEmpty(accounts)}">
+            <header class="panel-header" style="justify-content: flex-start;">
+                <span class="transaction-icon tx-icon-badge" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <rect x="5" y="3" width="14" height="18" rx="3"/>
+                        <path d="M8.5 7h7m-7 4h1m5 0h1m-7 4h1m5 0h1"/>
+                    </svg>
+                </span>
+                <h2 id="rate-preview-title">Предварительный расчёт</h2>
+            </header>
+            <div class="rate-box" id="rate-preview-box" role="status" aria-atomic="true"
+                 style="background: var(--bg-subtle); border: 0; border-radius: var(--radius-md);">
+                <div th:replace="~{fragments/rate-preview :: preview}"></div>
+            </div>
+            <noscript><p class="empty-state">Включите JavaScript, чтобы увидеть расчёт перед обменом.</p></noscript>
+        </section>
+    </div>
+
+    <script th:unless="${#lists.isEmpty(accounts)}">
+        (() => {
+            const form = document.getElementById('exchange-form');
+            const source = form.elements.namedItem('sourceAccountId');
+            const target = form.elements.namedItem('targetCurrency');
+            const preview = document.getElementById('rate-preview-box');
+            const initialPreview = preview.firstElementChild.cloneNode(true);
+
+            form.addEventListener('htmx:configRequest', (event) => {
+                const fromCurrency = source.selectedOptions[0]?.dataset.currency ?? '';
+                if (fromCurrency && fromCurrency === target.value) {
+                    event.preventDefault();
+                    preview.textContent = 'Выберите валюту, отличную от валюты счёта списания.';
+                    return;
+                }
+                event.detail.parameters.from = fromCurrency;
+                event.detail.parameters.to = target.value;
+            });
+            form.addEventListener('htmx:validation:halted', () => {
+                preview.replaceChildren(initialPreview.cloneNode(true));
+            });
+            preview.addEventListener('htmx:beforeSwap', (event) => {
+                const loginUrl = new URL(form.dataset.loginUrl, window.location.href);
+                if (event.detail.xhr.responseURL === loginUrl.href) {
+                    event.preventDefault();
+                    window.location.assign(loginUrl);
+                }
+            });
+
+            const showUnavailable = () => {
+                preview.textContent = 'Не удалось загрузить расчёт. Измените сумму, чтобы повторить запрос.';
+            };
+            form.addEventListener('htmx:responseError', showUnavailable);
+            form.addEventListener('htmx:sendError', showUnavailable);
+        })();
+    </script>
+</main>
+</body>
+</html>

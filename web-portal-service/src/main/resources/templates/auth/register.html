@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Регистрация · ADG Bank</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+    <link rel="stylesheet" th:href="@{/css/tokens.css}">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .auth-page .auth-shell {
+            max-width: 440px;
+        }
+
+        .auth-page .tx-icon-badge {
+            display: grid;
+            place-items: center;
+            flex: 0 0 40px;
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-pill);
+            background: var(--bg-subtle);
+        }
+
+        .auth-page .auth-card {
+            padding: clamp(20px, 5vw, 32px);
+        }
+
+        .auth-page .auth-heading h1 {
+            font-size: clamp(24px, 5vw, 30px);
+            font-weight: 650;
+            letter-spacing: -0.035em;
+            line-height: 1.15;
+        }
+
+        .auth-page .pill-input {
+            min-height: 48px;
+            padding-inline: 16px;
+            background: var(--bg-subtle);
+            border-color: transparent;
+        }
+
+        .auth-page .btn-dark {
+            min-height: 48px;
+            margin-top: 4px;
+            border-color: transparent;
+            border-radius: var(--radius-pill);
+            background: var(--cta-dark);
+            color: var(--bg-card);
+            font-weight: 600;
+        }
+
+        .auth-page .btn-dark:hover {
+            background: color-mix(in srgb, var(--cta-dark) 88%, var(--bg-card));
+        }
+
+        .auth-page .auth-footer a {
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="auth-page">
+<main class="auth-shell">
+    <div class="brand">
+        <span class="tx-icon-badge" aria-hidden="true">
+            <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3 19 10.5 5h3L21 19h-4l-1.6-3H8.6L7 19H3Zm7.2-6h3.6L12 9.5 10.2 13Z"/>
+            </svg>
+        </span>
+        <span>ADG Bank</span>
+    </div>
+
+    <section class="auth-card card-surface" aria-labelledby="register-title">
+        <header class="auth-heading">
+            <h1 id="register-title">Регистрация</h1>
+        </header>
+
+        <div class="alert alert-error" role="alert" th:if="${errorMessage}" th:switch="${errorMessage}">
+            <span th:case="'Check the registration details and try again.'">Проверьте данные в форме и попробуйте снова.</span>
+            <span th:case="'That username or email is already in use.'">Этот логин или адрес электронной почты уже используется.</span>
+            <span th:case="*">Регистрация сейчас недоступна. Попробуйте позже.</span>
+        </div>
+
+        <form class="form-stack" method="post" th:action="@{/register}">
+            <div class="field">
+                <label for="register-full-name">Полное имя</label>
+                <input class="pill-input" id="register-full-name" name="fullName" type="text" autocomplete="name" maxlength="100"
+                       th:value="${registerRequest?.fullName}" required>
+            </div>
+            <div class="field">
+                <label for="register-email">Электронная почта</label>
+                <input class="pill-input" id="register-email" name="email" type="email" autocomplete="email" autocapitalize="none"
+                       spellcheck="false" th:value="${registerRequest?.email}" required>
+            </div>
+            <div class="field">
+                <label for="register-username">Логин</label>
+                <input class="pill-input" id="register-username" name="username" type="text" autocomplete="username" minlength="3"
+                       maxlength="50" autocapitalize="none" spellcheck="false" th:value="${registerRequest?.username}"
+                       aria-describedby="username-hint" required>
+                <small class="muted" id="username-hint">От 3 до 50 символов</small>
+            </div>
+            <div class="field">
+                <label for="register-password">Пароль</label>
+                <input class="pill-input" id="register-password" name="password" type="password" autocomplete="new-password" minlength="6"
+                       maxlength="100" aria-describedby="password-hint" required>
+                <small class="muted" id="password-hint">От 6 до 100 символов</small>
+            </div>
+            <button type="submit" class="button button-block btn btn-primary btn-dark">Зарегистрироваться</button>
+        </form>
+    </section>
+
+    <p class="auth-footer">Уже зарегистрированы? <a th:href="@{/login}">Войти</a></p>
+</main>
+</body>
+</html>

@@ -94,15 +94,18 @@ public class PqcVaultServiceImpl implements PqcVaultService {
     @Override
     @Transactional(readOnly = true)
     public VerifyResponse verify(VerifyRequest request) {
-        String base64PublicKey = request.publicKey();
+        UUID keyId = request.keyId();
+        String base64PublicKey;
 
-        if (base64PublicKey == null || base64PublicKey.isBlank()) {
-            if (request.keyId() == null) {
+        if (keyId != null) {
+            KeyRecord keyRecord = keyRecordRepository.findById(keyId)
+                    .orElseThrow(() -> new KeyNotFoundException(keyId));
+            base64PublicKey = keyRecord.getPublicKey();
+        } else {
+            base64PublicKey = request.publicKey();
+            if (base64PublicKey == null || base64PublicKey.isBlank()) {
                 throw new IllegalArgumentException("Either keyId or publicKey must be provided for verification");
             }
-            KeyRecord keyRecord = keyRecordRepository.findById(request.keyId())
-                    .orElseThrow(() -> new KeyNotFoundException(request.keyId()));
-            base64PublicKey = keyRecord.getPublicKey();
         }
 
         try {

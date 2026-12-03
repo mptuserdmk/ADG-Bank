@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Обзор', ~{::main})}">
+<body>
+<main class="page-content dashboard" id="main-content">
+    <header class="page-heading">
+        <h1>Обзор</h1>
+    </header>
+
+    <section class="panel dashboard-hero" aria-labelledby="total-balance-heading">
+        <div class="hero-heading">
+            <h2 id="total-balance-heading">Общий баланс</h2>
+            <label class="currency-switcher">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="3"/>
+                    <path d="M3 10h18m-14 5h3"/>
+                </svg>
+                <select id="balance-account-filter" aria-label="Валюта счетов" aria-controls="dashboard-accounts"
+                        disabled>
+                    <option value="">Все счета</option>
+                </select>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </label>
+        </div>
+        <p class="balance-value tabular" th:with="balanceParts=${#strings.arraySplit(totalBalanceEur.toPlainString(), '.')}">
+            <span class="sr-only" th:text="${#strings.replace(totalBalanceEur.toPlainString(), '.', ',')}">0,00</span>
+            <span aria-hidden="true"><span th:text="${balanceParts[0]}">0</span><span class="balance-fraction"
+                  th:if="${balanceParts.length > 1}" th:text="|,${balanceParts[1]}|">,00</span></span>
+            <span class="balance-currency">EUR</span>
+        </p>
+        <div class="quick-actions">
+            <button type="button" class="quick-action" data-open-sheet="create-account-sheet"
+                    aria-haspopup="dialog" aria-controls="create-account-sheet">
+                <span class="quick-action-icon quick-action-icon-primary">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </span>
+                <span>Открыть счёт</span>
+            </button>
+            <a class="quick-action" th:href="@{/transfers}">
+                <span class="quick-action-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+                </span>
+                <span>Перевести</span>
+            </a>
+            <a class="quick-action" th:href="@{/exchange}">
+                <span class="quick-action-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 7H4m12-4 4 4-4 4M4 17h16m-12-4-4 4 4 4"/>
+                    </svg>
+                </span>
+                <span>Обменять</span>
+            </a>
+            <a class="quick-action" th:href="@{/security}">
+                <span class="quick-action-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 22c4-2 8-5 8-10V5l-8-3-8 3v7c0 5 4 8 8 10Z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                </span>
+                <span>Защита</span>
+            </a>
+        </div>
+    </section>
+
+    <div class="dashboard-bento">
+        <section class="dashboard-accounts" id="dashboard-accounts" aria-labelledby="accounts-heading"
+                 data-portal-search-section>
+            <header class="panel-header">
+                <h2 id="accounts-heading">Мои счета</h2>
+            </header>
+            <p class="panel empty-state" th:if="${#lists.isEmpty(accounts)}">У вас пока нет открытых счетов.</p>
+            <p class="panel empty-state" th:unless="${#lists.isEmpty(accounts)}" data-portal-search-empty hidden>
+                Счета не найдены.
+            </p>
+            <div class="account-grid" th:unless="${#lists.isEmpty(accounts)}">
+                <article class="panel account-card" th:each="account : ${accounts}"
+                         th:attr="data-currency=${account.currency}" data-portal-search-item>
+                    <div class="account-identity">
+                        <span class="currency-badge" aria-hidden="true" th:switch="${account.currency}">
+                            <span th:case="'EUR'">€</span>
+                            <span th:case="'USD'">$</span>
+                            <span th:case="'RUB'">₽</span>
+                            <span th:case="'BTC'">₿</span>
+                            <span th:case="'USDT'">₮</span>
+                            <svg th:case="*" class="icon" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="9"/>
+                                <path d="M3 12h18m-9-9a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/>
+                            </svg>
+                        </span>
+                        <div class="account-meta">
+                            <h3 th:text="${account.currency}">EUR</h3>
+                            <p class="account-number tabular" th:text="${account.accountNumber}">40817810123456789012</p>
+                        </div>
+                    </div>
+                    <p class="account-balance tabular"
+                       th:text="|${#strings.replace(account.balance.toPlainString(), '.', ',')} ${account.currency}|">0,00 EUR</p>
+                    <span class="badge badge-muted" th:if="${!#strings.isEmpty(account.pqcKeyId)}">
+                        Ключ
+                        <span class="hash mono tabular" th:text="${account.pqcKeyId}">ID ключа</span>
+                    </span>
+                </article>
+            </div>
+        </section>
+
+        <section class="dashboard-activity panel" id="recent-transactions" aria-labelledby="recent-transactions-heading"
+                 data-portal-search-section>
+            <header class="panel-header">
+                <h2 id="recent-transactions-heading">Последние операции</h2>
+            </header>
+            <p class="empty-state" th:if="${#lists.isEmpty(recentTransactions)}">Операций пока нет.</p>
+            <p class="empty-state" th:unless="${#lists.isEmpty(recentTransactions)}" data-portal-search-empty hidden>
+                Операции не найдены.
+            </p>
+            <ul class="transaction-list" th:unless="${#lists.isEmpty(recentTransactions)}">
+                <li th:each="transaction : ${recentTransactions}" data-portal-search-item>
+                    <button class="transaction-row" type="button" data-open-sheet="transaction-sheet"
+                            aria-haspopup="dialog" aria-controls="transaction-sheet"
+                            th:attr="data-transaction-id=${transaction.id}">
+                        <span class="transaction-icon">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M8 3v12m-4-4 4 4 4-4m4 10V9m-4 4 4-4 4 4"/>
+                            </svg>
+                        </span>
+                        <span class="transaction-copy">
+                            <span class="transaction-title"
+                                  th:text="${#strings.isEmpty(transaction.description) ? 'Операция № ' + transaction.id : transaction.description}">Перевод</span>
+                            <span class="transaction-time">
+                                <time th:if="${transaction.createdAt != null}" th:datetime="${transaction.createdAt}"
+                                      th:text="${#temporals.format(transaction.createdAt, 'dd.MM.yyyy HH:mm', 'UTC')}">01.01.2026 12:00</time><span
+                                      th:if="${transaction.createdAt != null}"> UTC</span>
+                                <span th:unless="${transaction.createdAt != null}">—</span>
+                            </span>
+                        </span>
+                        <span class="transaction-values">
+                            <span class="transaction-amount tabular"
+                                  th:text="|${#strings.replace(transaction.amount.toPlainString(), '.', ',')} ${transaction.currency}|">0,00 EUR</span>
+                            <span th:switch="${transaction.status}">
+                                <span th:case="'SUCCESS'" class="badge badge-good">Выполнена</span>
+                                <span th:case="'PENDING_FALLBACK'" class="badge badge-warn">Ожидает обработки</span>
+                                <span th:case="'FAILED'" class="badge badge-bad">Не выполнена</span>
+                                <span th:case="*" class="badge badge-muted" th:text="${transaction.status ?: 'Неизвестен'}">Неизвестен</span>
+                            </span>
+                        </span>
+                    </button>
+                </li>
+            </ul>
+        </section>
+    </div>
+
+    <dialog class="bottom-sheet" id="create-account-sheet" aria-labelledby="create-account-heading">
+        <header class="sheet-header">
+            <h2 id="create-account-heading">Открыть новый счёт</h2>
+            <button class="sheet-close" type="button" data-close-sheet aria-label="Закрыть">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+            </button>
+        </header>
+        <form class="form-stack" th:action="@{/accounts/create}" method="post">
+            <div class="field">
+                <label for="account-currency">Валюта счёта</label>
+                <select id="account-currency" name="currency" required autofocus>
+                    <option th:each="currency : ${currencies}" th:value="${currency}" th:text="${currency}">EUR</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="initial-deposit">Первоначальный взнос</label>
+                <input class="tabular" id="initial-deposit" name="initialDeposit" type="number"
+                       inputmode="decimal" min="0" step="any" value="0">
+            </div>
+            <button class="button button-primary button-block" type="submit">Открыть счёт</button>
+        </form>
+    </dialog>
+
+    <dialog class="bottom-sheet" id="transaction-sheet" aria-labelledby="transaction-sheet-heading">
+        <header class="sheet-header">
+            <h2 id="transaction-sheet-heading">Детали операции</h2>
+            <button class="sheet-close" type="button" data-close-sheet aria-label="Закрыть" autofocus>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+            </button>
+        </header>
+        <dl class="sheet-details">
+            <div><dt>Операция</dt><dd id="transaction-detail-title"></dd></div>
+            <div><dt>Номер операции</dt><dd id="transaction-detail-id"></dd></div>
+            <div><dt>Дата и время (UTC)</dt><dd id="transaction-detail-time"></dd></div>
+            <div><dt>Сумма</dt><dd id="transaction-detail-amount"></dd></div>
+            <div><dt>Статус</dt><dd id="transaction-detail-status"></dd></div>
+        </dl>
+    </dialog>
+
+    <script>
+        (() => {
+            const dashboard = document.querySelector('.dashboard');
+            const accountFilter = dashboard.querySelector('#balance-account-filter');
+            const accountCards = [...dashboard.querySelectorAll('.account-card[data-currency]')];
+            const accountCurrencies = new Set(accountCards.map(card => card.dataset.currency).filter(Boolean));
+            for (const currency of accountCurrencies) {
+                accountFilter.add(new Option(currency, currency));
+            }
+            accountFilter.disabled = accountCurrencies.size === 0;
+            accountFilter.addEventListener('change', () => {
+                for (const card of accountCards) {
+                    card.hidden = Boolean(accountFilter.value) && card.dataset.currency !== accountFilter.value;
+                }
+                document.dispatchEvent(new Event('portal:account-filter'));
+            });
+
+            function fillTransactionSheet(sheet, trigger) {
+                sheet.querySelector('#transaction-detail-title').textContent =
+                    trigger.querySelector('.transaction-title').textContent;
+                sheet.querySelector('#transaction-detail-id').textContent = trigger.dataset.transactionId || '—';
+                sheet.querySelector('#transaction-detail-time').textContent =
+                    trigger.querySelector('.transaction-time').textContent.trim();
+                sheet.querySelector('#transaction-detail-amount').textContent =
+                    trigger.querySelector('.transaction-amount').textContent;
+                sheet.querySelector('#transaction-detail-status')
+                    .replaceChildren(trigger.querySelector('.badge').cloneNode(true));
+            }
+
+            dashboard.addEventListener('click', event => {
+                const trigger = event.target.closest('[data-open-sheet]');
+                if (trigger) {
+                    const sheet = document.getElementById(trigger.dataset.openSheet);
+                    if (sheet.id === 'transaction-sheet') {
+                        fillTransactionSheet(sheet, trigger);
+                    }
+                    trigger.focus({ preventScroll: true });
+                    sheet.showModal();
+                }
+
+                const closeButton = event.target.closest('[data-close-sheet]');
+                if (closeButton) {
+                    closeButton.closest('dialog').close();
+                }
+            });
+
+            function isBackdrop(event, sheet) {
+                if (event.target !== sheet) return false;
+                const bounds = sheet.getBoundingClientRect();
+                return event.clientX < bounds.left || event.clientX > bounds.right ||
+                    event.clientY < bounds.top || event.clientY > bounds.bottom;
+            }
+
+            for (const sheet of dashboard.querySelectorAll('.bottom-sheet')) {
+                let pressedBackdrop = false;
+                sheet.addEventListener('pointerdown', event => {
+                    pressedBackdrop = isBackdrop(event, sheet);
+                });
+                sheet.addEventListener('click', event => {
+                    if (pressedBackdrop && isBackdrop(event, sheet)) {
+                        sheet.close();
+                    }
+                    pressedBackdrop = false;
+                });
+            }
+        })();
+    </script>
+</main>
+</body>
+</html>

@@ -37,6 +37,7 @@
         <module>transaction-service</module>
         <module>pqc-vault-service</module>
         <module>market-rate-service</module>
+        <module>web-portal-service</module>
     </modules>
 
     <dependencyManagement>

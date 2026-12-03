@@ -16,8 +16,10 @@ COPY account-service/pom.xml account-service/
 COPY transaction-service/pom.xml transaction-service/
 COPY pqc-vault-service/pom.xml pqc-vault-service/
 COPY market-rate-service/pom.xml market-rate-service/
+COPY web-portal-service/pom.xml web-portal-service/
 
 # Cache dependency downloads
+RUN chmod +x mvnw
 RUN ./mvnw dependency:go-offline -B || true
 
 # Copy all source files
@@ -30,6 +32,7 @@ COPY account-service account-service
 COPY transaction-service transaction-service
 COPY pqc-vault-service pqc-vault-service
 COPY market-rate-service market-rate-service
+COPY web-portal-service web-portal-service
 
 # Build the requested service
 ARG SERVICE_NAME

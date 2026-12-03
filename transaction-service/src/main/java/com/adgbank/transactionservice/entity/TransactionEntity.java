@@ -9,6 +9,9 @@ import java.time.Instant;
 @Table(name = "transactions")
 public class TransactionEntity {
 
+    private static final int CRYPTO_SCALE = 8;
+    private static final int FIAT_SCALE = 2;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -81,7 +84,8 @@ public class TransactionEntity {
     }
 
     public static BigDecimal scaleAmount(BigDecimal amount, String currency) {
-        int scale = "BTC".equalsIgnoreCase(currency) ? 8 : 2;
+        int scale = "BTC".equalsIgnoreCase(currency) || "USDT".equalsIgnoreCase(currency)
+                ? CRYPTO_SCALE : FIAT_SCALE;
         if (amount == null) {
             return BigDecimal.ZERO.setScale(scale, RoundingMode.HALF_EVEN);
         }
@@ -93,6 +97,11 @@ public class TransactionEntity {
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
         }
+        normalizeAmounts();
+    }
+
+    @PreUpdate
+    protected void normalizeAmounts() {
         this.amount = scaleAmount(this.amount, this.currency);
         this.targetAmount = scaleAmount(this.targetAmount, this.targetCurrency);
     }
@@ -134,7 +143,7 @@ public class TransactionEntity {
     }
 
     public void setAmount(BigDecimal amount) {
-        this.amount = scaleAmount(amount, this.currency);
+        this.amount = amount;
     }
 
     public String getCurrency() {
@@ -150,7 +159,7 @@ public class TransactionEntity {
     }
 
     public void setTargetAmount(BigDecimal targetAmount) {
-        this.targetAmount = scaleAmount(targetAmount, this.targetCurrency);
+        this.targetAmount = targetAmount;
     }
 
     public String getTargetCurrency() {
